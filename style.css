@@ -1,0 +1,256 @@
+.hover-grow:hover {
+    transform: scale(1.02);
+    transition: transform 0.2s ease;
+}
+
+.fade-in {
+    animation: fadeIn 0.3s ease;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+body {
+    background: radial-gradient(circle at top center, rgba(59, 130, 246, 0.16), transparent 16%),
+                linear-gradient(180deg, #e7efff 0%, #d7e4ff 100%);
+    color: #0f172a;
+}
+
+.bg-white {
+    background-color: rgba(248, 250, 255, 0.94) !important;
+}
+
+.border-gray-200 {
+    border-color: rgba(148, 163, 184, 0.45) !important;
+}
+
+.text-gray-600,
+.text-gray-500 {
+    color: #475569 !important;
+}
+
+thead.bg-gray-50 {
+    background-color: rgba(15, 23, 42, 0.12) !important;
+}
+
+thead.bg-gray-50 th {
+    color: #94a3b8 !important;
+}
+
+tbody.bg-white {
+    background-color: rgba(248, 250, 255, 0.96) !important;
+}
+
+table.min-w-full {
+    background-color: rgba(15, 23, 42, 0.04);
+}
+
+table.min-w-full tr:hover {
+    background-color: rgba(59, 130, 246, 0.08);
+}
+
+#filterBtn {
+    background-color: #1d4ed8;
+}
+
+#filterBtn:hover {
+    background-color: #1e40af;
+}
+
+#clearFilterBtn {
+    background-color: rgba(59, 130, 246, 0.18);
+    color: #0f172a;
+    border-color: rgba(59, 130, 246, 0.4);
+}
+
+#clearFilterBtn:hover {
+    background-color: rgba(59, 130, 246, 0.28);
+}
+
+.shadow-md {
+    box-shadow: 0 18px 55px rgba(59, 130, 246, 0.08) !important;
+}
+
+.login-panel {
+    background-color: rgba(248, 250, 255, 0.98);
+    border-color: rgba(148, 163, 184, 0.35);
+}
+
+input,
+select,
+textarea {
+    background-color: rgba(255, 255, 255, 0.92);
+    color: #0f172a;
+    border-color: rgba(148, 163, 184, 0.45);
+}
+
+button {
+    color: inherit;
+}
+
+#refreshBtn {
+    background-color: rgba(30, 41, 59, 0.95);
+    color: #e5e9ff;
+    border: 1px solid rgba(99, 102, 241, 0.25);
+}
+
+#refreshBtn:hover {
+    background-color: rgba(79, 70, 229, 0.95);
+    color: #ffffff;
+}
+
+#refreshBtn i {
+    color: inherit;
+}
+
+body.dark-mode #refreshBtn {
+    background-color: rgba(79, 70, 229, 0.18);
+    color: #e5e9ff;
+    border-color: rgba(99, 102, 241, 0.4);
+}
+
+body.dark-mode #refreshBtn:hover {
+    background-color: rgba(79, 70, 229, 0.28);
+}
+
+/* Dark mode overrides */
+body.dark-mode {
+    background: radial-gradient(circle at top center, rgba(99, 102, 241, 0.16), transparent 22%),
+                linear-gradient(180deg, #020615 0%, #081229 40%, #0a1224 100%);
+    color: #e5e9ff;
+}
+
+body.dark-mode .bg-white {
+    background-color: rgba(12, 20, 42, 0.96) !important;
+    color: #e5e9ff !important;
+    border-color: rgba(79, 70, 229, 0.18) !important;
+    box-shadow: 0 28px 80px rgba(10, 14, 36, 0.32) !important;
+}
+
+body.dark-mode .border-gray-200 {
+    border-color: rgba(71, 85, 105, 0.35) !important;
+}
+
+body.dark-mode .text-gray-600,
+body.dark-mode .text-gray-500,
+body.dark-mode .text-gray-700 {
+    color: #9ab0df !important;
+}
+
+body.dark-mode .text-blue-800,
+body.dark-mode .text-indigo-600,
+body.dark-mode .text-indigo-900 {
+    color: #c7d1ff !important;
+}
+
+body.dark-mode .bg-blue-50 { background-color: rgba(59, 130, 246, 0.12) !important; }
+body.dark-mode .bg-green-50 { background-color: rgba(34, 197, 94, 0.12) !important; }
+body.dark-mode .bg-purple-50 { background-color: rgba(139, 92, 246, 0.14) !important; }
+
+body.dark-mode input,
+body.dark-mode select,
+body.dark-mode textarea {
+    background-color: rgba(15, 23, 42, 0.95);
+    color: #e5e9ff;
+    border-color: rgba(71, 85, 105, 0.5);
+}
+
+body.dark-mode .rounded-md,
+body.dark-mode .rounded-xl,
+body.dark-mode .shadow-md {
+    box-shadow: 0 24px 60px rgba(10, 14, 36, 0.28) !important;
+}
+
+body.dark-mode .hover-grow:hover {
+    transform: scale(1.02);
+}
+
+body.dark-mode .login-panel {
+    background: rgba(8, 14, 33, 0.98);
+    border-color: rgba(79, 70, 229, 0.18);
+}
+
+body.dark-mode .notification-bubble {
+    background: rgba(30, 41, 59, 0.96);
+    color: #f8fbff;
+}
+
+body.dark-mode .notification-bubble.info { background: linear-gradient(135deg, rgba(59,130,246,0.95), rgba(99,102,241,0.95)); }
+body.dark-mode .notification-bubble.success { background: linear-gradient(135deg, rgba(34,197,94,0.95), rgba(56,189,248,0.9)); }
+body.dark-mode .notification-bubble.error { background: linear-gradient(135deg, rgba(239,68,68,0.95), rgba(220,38,38,0.9)); }
+body.dark-mode .notification-bubble.warning { background: linear-gradient(135deg, rgba(234,179,8,0.95), rgba(251,191,36,0.9)); }
+
+/* Login panel animation */
+.login-panel {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.995);
+    transition: opacity 180ms ease, transform 180ms ease;
+}
+.login-panel.panel-visible {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+}
+.login-panel.panel-hiding {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.995);
+}
+
+#notificationContainer {
+    pointer-events: none;
+}
+
+/* Admin panel scroll behavior */
+.login-panel {
+    max-height: 80vh;
+    overflow: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+#adminContent {
+    max-height: 60vh;
+    overflow: auto;
+    padding-right: 8px;
+}
+
+/* Thin custom scrollbar (WebKit) */
+#adminContent::-webkit-scrollbar {
+    width: 8px;
+}
+#adminContent::-webkit-scrollbar-track {
+    background: transparent;
+}
+#adminContent::-webkit-scrollbar-thumb {
+    background: rgba(99,102,241,0.22);
+    border-radius: 6px;
+}
+
+.notification-bubble {
+    pointer-events: auto;
+    max-width: 28rem;
+    margin: 0 auto;
+    padding: 1rem 1.25rem;
+    border-radius: 1.5rem;
+    color: #ffffff;
+    text-align: center;
+    box-shadow: 0 16px 40px rgba(15, 23, 42, 0.24);
+    opacity: 0;
+    transform: translateY(-10px);
+    transition: opacity 250ms ease, transform 250ms ease;
+}
+
+.notification-bubble.show {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.notification-bubble.hide {
+    opacity: 0;
+    transform: translateY(-10px);
+}
+
+.notification-bubble.info { background: rgba(59, 130, 246, 0.95); }
+.notification-bubble.success { background: rgba(34, 197, 94, 0.95); }
+.notification-bubble.error { background: rgba(239, 68, 68, 0.95); }
+.notification-bubble.warning { background: rgba(234, 179, 8, 0.95); }

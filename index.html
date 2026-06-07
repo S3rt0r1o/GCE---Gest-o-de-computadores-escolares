@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestão de Computadores - Inventário Escolar</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <button id="settingsBtn" aria-label="Configurações" class="fixed top-4 left-4 z-50 inline-flex items-center justify-center rounded-full bg-blue-600 text-white p-3 shadow-lg hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300">
+        <i class="fas fa-cog"></i>
+    </button>
+    <div id="notificationContainer" class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center px-4 py-6"></div>
+    <div id="loginPanel" class="hidden login-panel fixed z-50 w-80 rounded-2xl bg-white border border-gray-200 shadow-xl p-4" style="top:0;left:0;">
+        <div class="flex items-center justify-between mb-3">
+            <div class="flex items-center gap-2 text-gray-800 font-semibold">
+                <i class="fas fa-cog text-blue-600"></i>
+                <span>Configurações</span>
+            </div>
+            <button id="closeLoginPanelBtn" type="button" class="text-gray-500 hover:text-gray-700 focus:outline-none">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="space-y-3 mb-3">
+            <button id="showLoginBtn" type="button" class="w-full rounded-md border border-blue-600 bg-blue-50 text-blue-700 py-2 hover:bg-blue-100 transition">Logar</button>
+            <button id="showRegisterBtn" type="button" class="w-full rounded-md border border-gray-300 bg-white text-gray-800 py-2 hover:bg-gray-100 transition">Cadastrar Usuário</button>
+            <button id="logoutBtn" type="button" class="hidden w-full rounded-md border border-red-500 bg-red-50 text-red-700 py-2 hover:bg-red-100 transition">Desconectar</button>
+            <button id="viewLoansBtn" type="button" class="hidden w-full rounded-md border border-indigo-500 bg-indigo-50 text-indigo-700 py-2 hover:bg-indigo-100 transition">Ver Empréstimos</button>
+            <button id="viewUsersBtn" type="button" class="hidden w-full rounded-md border border-indigo-500 bg-indigo-50 text-indigo-700 py-2 hover:bg-indigo-100 transition">Ver Contas</button>
+        </div>
+        <div id="adminContent" class="hidden mt-3 space-y-3 text-sm text-gray-700"></div>
+        <div id="loginSection" class="hidden space-y-3">
+            <div class="text-sm font-medium text-gray-700">Login</div>
+            <div id="savedAccountsList" class="space-y-2"></div>
+            <form id="loginForm" class="space-y-3">
+                <div>
+                    <label for="loginEmail" class="block text-sm font-medium text-gray-700">E-mail</label>
+                    <input id="loginEmail" type="email" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2" placeholder="seu@escola.gov.br">
+                </div>
+                <div>
+                    <label for="loginPassword" class="block text-sm font-medium text-gray-700">Senha</label>
+                    <input id="loginPassword" type="password" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2" placeholder="••••••••">
+                </div>
+                <div class="flex items-center gap-2">
+                    <input id="rememberMe" type="checkbox" class="h-4 w-4">
+                    <label for="rememberMe" class="text-sm text-gray-700">Manter conectado neste aparelho</label>
+                </div>
+                <button type="submit" class="w-full bg-blue-600 text-white py-2 rounded-md hover:bg-blue-700 transition">Entrar</button>
+            </form>
+        </div>
+        <div id="registerSection" class="hidden space-y-3">
+            <div class="text-sm font-medium text-gray-700">Cadastrar Usuário</div>
+            <form id="registerForm" class="space-y-3">
+                <div>
+                    <label for="newUserName" class="block text-sm font-medium text-gray-700">Nome Completo</label>
+                    <input type="text" id="newUserName" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2" placeholder="Nome do usuário">
+                </div>
+                <div>
+                    <label for="userRole" class="block text-sm font-medium text-gray-700">Função</label>
+                    <select id="userRole" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2">
+                        <option value="Professor">Professor</option>
+                        <option value="Aluno">Aluno</option>
+                        <option value="Funcionário">Funcionário</option>
+                        <option value="Outro">Outro</option>
+                    </select>
+                </div>
+                <div>
+                    <label for="userEmail" class="block text-sm font-medium text-gray-700">E-mail</label>
+                    <input type="email" id="userEmail" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2" placeholder="usuario@escola.gov.br">
+                </div>
+                <div>
+                    <label for="registerPassword" class="block text-sm font-medium text-gray-700">Senha</label>
+                    <input type="password" id="registerPassword" required class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2" placeholder="••••••••">
+                </div>
+                <button type="submit" class="w-full bg-green-600 text-white py-2 rounded-md hover:bg-green-700 transition">Cadastrar</button>
+            </form>
+        </div>
+        <div class="mt-3">
+            <label for="darkModeToggle" class="flex items-center gap-2 text-sm cursor-pointer">
+                <input id="darkModeToggle" type="checkbox" class="h-4 w-4">
+                <span>Modo Escuro</span>
+            </label>
+        </div>
+    </div>
+    <div class="container mx-auto px-4 py-8 flex flex-col items-center">
+        <div id="loginStatus" class="mb-4 text-sm text-gray-600">Não conectado</div>
+        <header class="mb-10 text-center border-b pb-6 w-full max-w-5xl">
+            <h1 class="text-3xl font-bold text-blue-800 mb-2">
+                <i class="fas fa-laptop-house mr-2"></i>Gestão de Computadores Escolares
+            </h1>
+            <p class="text-gray-600">Controle completo de inventário e empréstimos</p>
+            <p class="text-gray-500 mt-4">Clique no botão de configurações no canto superior esquerdo para Logar ou Cadastrar Usuário.</p>
+        </header>
+
+        <div class="flex flex-col items-center space-y-6 lg:flex-row lg:justify-center lg:items-start lg:space-x-8 lg:space-y-0 w-full">
+            <div class="bg-white rounded-xl shadow-md p-6 w-full max-w-md hover-grow transition-all">
+                <h2 class="text-xl font-semibold mb-4 text-blue-700 border-b pb-2 flex items-center">
+                    <i class="fas fa-laptop mr-2"></i>Registrar Empréstimo
+                </h2>
+                <form id="loanForm" class="space-y-4">
+                    <div>
+                        <label for="selectedUser" class="block text-sm font-medium text-gray-700">Responsável</label>
+                        <select id="selectedUser" required 
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2">
+                            <option value="" disabled selected>Selecione um usuário</option>
+                        </select>
+                        <div id="userInfoDisplay" class="hidden mt-1 block w-full rounded-md border border-gray-300 bg-gray-50 p-2 text-sm text-slate-900">
+                            Responsável: <span id="userInfoName" class="font-medium"></span> (<span id="userInfoRole" class="text-slate-600"></span>)
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="selectedComputer" class="block text-sm font-medium text-gray-700">Modelo do Computador</label>
+                        <select id="selectedComputer" required 
+                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2">
+                            <option value="" disabled selected>Selecione um modelo</option>
+                            <option value="Chrome Book">Chrome Book</option>
+                            <option value="Notebook Multilaser">Notebook Multilaser</option>
+                            <option value="Notebook Positivo">Notebook Positivo</option>
+                            <option value="Tablet Sansung">Tablet Sansung</option>
+                        </select>
+                    </div>
+                    
+                    <div>
+                        <label for="quantity" class="block text-sm font-medium text-gray-700">Quantidade</label>
+                        <input type="number" id="quantity" min="1" value="1" required 
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2">
+                    </div>
+                    
+                    <div>
+                        <label for="loanDate" class="block text-sm font-medium text-gray-700">Data da Retirada</label>
+                        <input type="datetime-local" id="loanDate" required 
+                               class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-500 focus:ring-blue-500 border p-2">
+                    </div>
+                    
+                    <button type="submit" class="w-full bg-green-600 text-white py-2 rounded-md hover:bg-green-700 transition">
+                        Registrar Empréstimo
+                    </button>
+                </form>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-md p-6 w-full max-w-3xl hover-grow transition-all">
+                <div class="flex justify-between items-center mb-4 border-b pb-2">
+                    <h2 class="text-xl font-semibold text-blue-700 flex items-center">
+                        <i class="fas fa-chart-pie mr-2"></i>Visão Geral
+                    </h2>
+                    <div>
+                        <button id="refreshBtn" class="bg-gray-100 p-2 rounded-md hover:bg-gray-200">
+                            <i class="fas fa-sync-alt"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                    <div class="bg-blue-50 p-4 rounded-lg border border-blue-100">
+                        <div class="text-blue-800 font-bold text-lg">Total Usuários</div>
+                        <div id="totalUsers" class="text-3xl font-bold text-blue-600">0</div>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg border border-green-100">
+                        <div class="text-green-800 font-bold text-lg">Computadores Alugados</div>
+                        <div id="totalLoans" class="text-3xl font-bold text-green-600">0</div>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-lg border border-purple-100">
+                        <div class="text-purple-800 font-bold text-lg">Modelos Diferentes</div>
+                        <div id="totalModels" class="text-3xl font-bold text-purple-600">4</div>
+                    </div>
+                </div>
+
+                <h3 class="font-medium text-gray-700 mb-2 flex items-center">
+                    <i class="fas fa-chart-line mr-2"></i>Estoque Atual
+                </h3>
+                <div id="inventoryList" class="space-y-3">
+                    </div>
+            </div>
+        </div>
+
+        <div class="mt-10 bg-white rounded-xl shadow-md p-6 hover-grow transition-all">
+            <h2 class="text-xl font-semibold mb-4 text-blue-700 border-b pb-2 flex items-center">
+                <i class="fas fa-history mr-2"></i>Histórico Completo de Empréstimos
+            </h2>
+            <div class="mb-4 flex flex-wrap gap-2">
+                <input type="text" id="searchUser" placeholder="Filtrar por usuário..." 
+                       class="border p-2 rounded-md focus:border-blue-500">
+                <select id="filterComputer" class="border p-2 rounded-md focus:border-blue-500">
+                    <option value="">Todos os modelos</option>
+                    <option value="Chrome Book">Chrome Book</option>
+                    <option value="Notebook Multilaser">Notebook Multilaser</option>
+                    <option value="Notebook Positivo">Notebook Positivo</option>
+                    <option value="Tablet Sansung">Tablet Sansung</option>
+                </select>
+                <button id="filterBtn" class="bg-blue-600 text-white px-4 py-2 rounded-md hover:bg-blue-700">
+                    Filtrar
+                </button>
+                <button id="clearFilterBtn" class="bg-gray-200 px-4 py-2 rounded-md hover:bg-gray-300">
+                    Limpar
+                </button>
+            </div>
+            
+            <div class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Responsável</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Função</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Modelo</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Quantidade</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Data Retirada</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Ações</th>
+                        </tr>
+                    </thead>
+                    <tbody id="historyTableBody" class="bg-white divide-y divide-gray-200">
+                        </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+</html>
