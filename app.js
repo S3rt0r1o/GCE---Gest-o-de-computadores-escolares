@@ -1,20 +1,10 @@
-// Dados iniciais
+// ==================== CONFIGURAÇÃO API ====================
+const API_URL = 'http://localhost:3000'; // Mudar para https://gce-api.render.com em produção
+let authToken = null;
+
+// Dados
 let users = [];
 let loans = [];
-
-// Load data from localStorage with error handling
-function loadStorageData() {
-    try {
-        users = JSON.parse(localStorage.getItem('computerUsers')) || [];
-        loans = JSON.parse(localStorage.getItem('computerLoans')) || [];
-    } catch (e) {
-        console.error('Error loading storage data:', e);
-        users = [];
-        loans = [];
-        localStorage.setItem('computerUsers', JSON.stringify(users));
-        localStorage.setItem('computerLoans', JSON.stringify(loans));
-    }
-}
 
 // Modelos de computadores com quantidade inicial
 const computerModels = {
@@ -24,7 +14,7 @@ const computerModels = {
     "Tablet Sansung": { total: 25, available: 25 }
 };
 
-// DOM Elements
+// ==================== DOM ELEMENTS ====================
 const loanForm = document.getElementById('loanForm');
 const selectedUserSelect = document.getElementById('selectedUser');
 const historyTableBody = document.getElementById('historyTableBody');
@@ -49,46 +39,69 @@ const notificationContainer = document.getElementById('notificationContainer');
 const viewLoansBtn = document.getElementById('viewLoansBtn');
 const viewUsersBtn = document.getElementById('viewUsersBtn');
 const adminContent = document.getElementById('adminContent');
-// dark mode toggle will be initialized on DOMContentLoaded
 const totalUsersElement = document.getElementById('totalUsers');
 const totalLoansElement = document.getElementById('totalLoans');
 const userInfoDisplay = document.getElementById('userInfoDisplay');
 const userInfoName = document.getElementById('userInfoName');
 const userInfoRole = document.getElementById('userInfoRole');
+
 const adminEmails = ['adm@escola.gov.br', 'admin@escola.gov.br', 'pedrohesertorio@gmail.com'];
-const defaultAdminPassword = 'adm2115@';
 let currentUser = null;
+
+// ==================== HELPER FUNCTIONS ====================
 
 function isAdmin(user) {
     return user && adminEmails.includes(user.email?.toLowerCase());
 }
 
-function ensureAdminUser() {
-    const adminEmail = 'pedrohesertorio@gmail.com';
-    const emailLower = adminEmail.toLowerCase();
-    const exists = users.some(u => u.email?.toLowerCase() === emailLower);
-    if (!exists) {
-        const userId = generateId();
-        const adminUser = {
-            id: userId,
-            name: 'Administrador',
-            role: 'Administrador',
-            email: adminEmail,
-            password: defaultAdminPassword,
-            createdAt: new Date().toISOString()
-        };
-        users.push(adminUser);
-        localStorage.setItem('computerUsers', JSON.stringify(users));
+function showNotification(message, type = 'info') {
+    if (!notificationContainer) return;
+    const bubble = document.createElement('div');
+    bubble.className = `notification-bubble ${type}`;
+    bubble.textContent = message;
+    notificationContainer.appendChild(bubble);
+    requestAnimationFrame(() => bubble.classList.add('show'));
+    setTimeout(() => bubble.classList.add('hide'), 2800);
+    setTimeout(() => bubble.remove(), 3100);
+}
+
+function formatDate(dateString) {
+    const date = new Date(dateString);
+    return date.toLocaleString('pt-BR');
+}
+
+function getRoleBadgeClass(role) {
+    switch(role) {
+        case 'Professor': return 'bg-blue-100 text-blue-800';
+        case 'Aluno': return 'bg-green-100 text-green-800';
+        case 'Funcionário': return 'bg-purple-100 text-purple-800';
+        default: return 'bg-gray-100 text-gray-800';
     }
 }
 
-// outside click handler reference (used to remove listeners)
+function initLoanDate() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    
+    document.getElementById('loanDate').value = `${year}-${month}-${day}T${hours}:${minutes}`;
+}
+
+function adjustAdminContentHeight() {
+    if (!adminContent) return;
+    const max = Math.floor(window.innerHeight * 0.65);
+    adminContent.style.maxHeight = max + 'px';
+}
+
+// ==================== PANEL MANAGEMENT ====================
+
 let outsideClickHandler = null;
-// escape key handler reference
 let escapeKeyHandler = null;
 
 function hidePanel() {
-    // hide with animation then add hidden
     loginPanel.classList.remove('panel-visible');
     loginPanel.classList.add('panel-hiding');
     const onTransitionEnd = (ev) => {
@@ -100,7 +113,6 @@ function hidePanel() {
     };
     loginPanel.addEventListener('transitionend', onTransitionEnd);
 
-    // remove outside click listeners if present
     if (outsideClickHandler) {
         document.removeEventListener('mousedown', outsideClickHandler);
         document.removeEventListener('touchstart', outsideClickHandler);
@@ -112,29 +124,23 @@ function hidePanel() {
     }
 }
 
-// Abrir/fechar painél de login nas configurações
 settingsBtn.addEventListener('click', (e) => {
     const isHidden = loginPanel.classList.contains('hidden');
     if (isHidden) {
-        // show: remove hidden so we can measure, then position and animate
         loginPanel.classList.remove('hidden');
-        // ensure no lingering classes
         loginPanel.classList.remove('panel-hiding');
-        // small timeout to allow layout
         requestAnimationFrame(() => {
             const rect = settingsBtn.getBoundingClientRect();
             const panelRect = loginPanel.getBoundingClientRect();
             let left = rect.left;
-            let top = rect.bottom + 8; // 8px gap
+            let top = rect.bottom + 8;
 
-            // adjust horizontal to stay inside viewport (8px margin)
             const rightEdge = left + panelRect.width;
             const maxRight = window.innerWidth - 8;
             if (rightEdge > maxRight) {
                 left = Math.max(8, maxRight - panelRect.width);
             }
 
-            // if panel would overflow bottom, position above button
             const bottomEdge = top + panelRect.height;
             if (bottomEdge > window.innerHeight - 8) {
                 top = rect.top - panelRect.height - 8;
@@ -143,14 +149,11 @@ settingsBtn.addEventListener('click', (e) => {
             loginPanel.style.left = `${left}px`;
             loginPanel.style.top = `${top}px`;
 
-            // show animation class
             loginPanel.classList.add('panel-visible');
-            // focus first input
             const firstInput = loginPanel.querySelector('input, button, select');
             if (firstInput) firstInput.focus();
         });
 
-        // add outside click listener to close the panel when clicking elsewhere
         outsideClickHandler = (ev) => {
             if (!loginPanel.contains(ev.target) && !settingsBtn.contains(ev.target)) {
                 hidePanel();
@@ -158,7 +161,7 @@ settingsBtn.addEventListener('click', (e) => {
         };
         document.addEventListener('mousedown', outsideClickHandler);
         document.addEventListener('touchstart', outsideClickHandler);
-        // add Esc key listener to close panel
+        
         escapeKeyHandler = (ev) => {
             if (ev.key === 'Escape' || ev.key === 'Esc') hidePanel();
         };
@@ -167,9 +170,8 @@ settingsBtn.addEventListener('click', (e) => {
         hidePanel();
     }
 });
-closeLoginPanelBtn.addEventListener('click', () => {
-    hidePanel();
-});
+
+closeLoginPanelBtn.addEventListener('click', () => hidePanel());
 
 showLoginBtn.addEventListener('click', () => {
     const isLoginVisible = !loginSection.classList.contains('hidden');
@@ -191,13 +193,7 @@ showRegisterBtn.addEventListener('click', () => {
     }
 });
 
-logoutBtn.addEventListener('click', () => {
-    // remove remembered session on explicit logout
-    localStorage.removeItem('rememberedUserId');
-    clearLoginState();
-    showNotification('Você foi desconectado.', 'info');
-    hidePanel();
-});
+// ==================== AUTH STATE MANAGEMENT ====================
 
 function updateAuthButtons(isLoggedIn) {
     if (isLoggedIn) {
@@ -233,6 +229,7 @@ function setLoggedInUser(user) {
 
 function clearLoginState() {
     currentUser = null;
+    authToken = null;
     loginStatus.textContent = 'Não conectado';
     updateAuthButtons(false);
     updateUserResponsibleField();
@@ -240,23 +237,167 @@ function clearLoginState() {
 
 function updateUserResponsibleField() {
     if (currentUser && !isAdmin(currentUser)) {
-        // Usuário comum: mostrar informação em texto, esconder select
         selectedUserSelect.classList.add('hidden');
         userInfoDisplay.classList.remove('hidden');
         userInfoName.textContent = currentUser.name || currentUser.email;
         userInfoRole.textContent = currentUser.role || 'N/A';
-        // Pré-preencher o value do select (mesmo que escondido) para o submit funcionar
         selectedUserSelect.value = currentUser.id;
     } else if (currentUser && isAdmin(currentUser)) {
-        // Admin: mostrar select normal
         selectedUserSelect.classList.remove('hidden');
         userInfoDisplay.classList.add('hidden');
     } else {
-        // Não logado: esconder select e informação
         selectedUserSelect.classList.add('hidden');
         userInfoDisplay.classList.add('hidden');
     }
 }
+
+logoutBtn.addEventListener('click', () => {
+    clearLoginState();
+    localStorage.removeItem('authToken');
+    showNotification('Você foi desconectado.', 'info');
+    hidePanel();
+});
+
+// ==================== API CALLS ====================
+
+async function loadUsers() {
+    if (!authToken) return;
+    
+    try {
+        const response = await fetch(`${API_URL}/api/users`, {
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+
+        if (response.ok) {
+            users = await response.json();
+            updateUserSelect();
+            updateStats();
+        } else if (response.status === 401) {
+            clearLoginState();
+            showNotification('Sessão expirada. Faça login novamente.', 'warning');
+        }
+    } catch (err) {
+        console.error('Erro ao carregar usuários:', err);
+        showNotification('Erro ao carregar usuários', 'error');
+    }
+}
+
+async function loadLoans() {
+    if (!authToken) return;
+    
+    try {
+        const response = await fetch(`${API_URL}/api/loans`, {
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+
+        if (response.ok) {
+            const loansData = await response.json();
+            // Converter user_id para userId para compatibilidade
+            loans = loansData.map(loan => ({
+                ...loan,
+                userId: loan.user_id || loan.userId
+            }));
+            renderHistoryTable();
+            renderInventoryList();
+            updateStats();
+        }
+    } catch (err) {
+        console.error('Erro ao carregar empréstimos:', err);
+        showNotification('Erro ao carregar empréstimos', 'error');
+    }
+}
+
+async function loadInventory() {
+    try {
+        const response = await fetch(`${API_URL}/api/inventory`);
+        if (response.ok) {
+            const inventory = await response.json();
+            console.log('Inventário atualizado:', inventory);
+        }
+    } catch (err) {
+        console.error('Erro ao carregar inventário:', err);
+    }
+}
+
+// ==================== LOGIN & REGISTER ====================
+
+loginForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const email = document.getElementById('loginEmail').value.trim();
+    const password = document.getElementById('loginPassword').value.trim();
+
+    if (!email || !password) {
+        showNotification('Preencha o e-mail e a senha.', 'error');
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/api/login`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            showNotification(data.error || 'Erro ao fazer login', 'error');
+            return;
+        }
+
+        authToken = data.token;
+        localStorage.setItem('authToken', authToken);
+        
+        setLoggedInUser(data.user);
+        showNotification(`Bem-vindo, ${data.user.name}!`, 'success');
+        loginForm.reset();
+        hidePanel();
+        
+        await loadUsers();
+        await loadLoans();
+    } catch (err) {
+        console.error(err);
+        showNotification('Erro de conexão com servidor', 'error');
+    }
+});
+
+registerForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    const name = document.getElementById('newUserName').value.trim();
+    const role = document.getElementById('userRole').value;
+    const email = document.getElementById('userEmail').value.trim();
+    const password = document.getElementById('registerPassword').value;
+
+    if (!name || !email || !password) {
+        showNotification('Preencha todos os campos', 'error');
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/api/users`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ name, email, password, role })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            showNotification(data.error || 'Erro ao cadastrar', 'error');
+            return;
+        }
+
+        showNotification(`Usuário ${name} cadastrado! Faça login.`, 'success');
+        registerForm.reset();
+        registerSection.classList.add('hidden');
+        loginSection.classList.remove('hidden');
+    } catch (err) {
+        console.error(err);
+        showNotification('Erro de conexão', 'error');
+    }
+});
+
+// ==================== ADMIN PANEL ====================
 
 function renderAdminUsers() {
     if (!isAdmin(currentUser)) return;
@@ -275,10 +416,27 @@ function renderAdminUsers() {
                         </div>
                     </div>
                     <div id="user-actions-${user.id}" class="hidden flex flex-col gap-2 mt-2 pt-2 border-t border-slate-200">
-                        <button type="button" onclick="adminRenameUser('${user.id}'); event.stopPropagation();" class="text-sm px-3 py-1 rounded-md bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100">Renomear</button>
-                        <button type="button" onclick="adminResetPassword('${user.id}'); event.stopPropagation();" class="text-sm px-3 py-1 rounded-md bg-yellow-50 border border-yellow-200 text-yellow-800 hover:bg-yellow-100">Resetar Senha</button>
-                        <button type="button" onclick="adminDeleteUser('${user.id}'); event.stopPropagation();" class="text-sm px-3 py-1 rounded-md bg-red-50 border border-red-200 text-red-700 hover:bg-red-100">Excluir</button>
+                        <button type="button" onclick="adminDeleteUser('${user.id}'); event.stopPropagation();" class="text-sm px-3 py-1 rounded-md bg-red-50 border border-red-200 text-red-700 hover:bg-red-100">Deletar Conta</button>
                     </div>
+                </li>
+            `).join('')}</ul>
+        </div>
+    `;
+}
+
+function renderAdminLoans() {
+    if (!isAdmin(currentUser)) return;
+
+    adminContent.classList.remove('hidden');
+    adminContent.innerHTML = `
+        <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm text-slate-900">
+            <div class="font-semibold mb-2">Empréstimos registrados</div>
+            <ul class="space-y-2">${loans.map(loan => `
+                <li class="rounded-lg bg-white p-3 border border-slate-200 shadow-sm">
+                    <div class="font-medium text-slate-900">${loan.computer_model || loan.computerModel} — ${loan.quantity} unidade(s)</div>
+                    <div class="text-xs text-slate-500">Usuário: ${users.find(u => u.id === loan.user_id || u.id === loan.userId)?.name || 'Desconhecido'}</div>
+                    <div class="text-xs text-slate-500">Data: ${formatDate(loan.loan_date || loan.loanDate)}</div>
+                    <div class="text-xs text-slate-500">Status: ${loan.returned ? 'Devolvido' : 'Em aberto'}</div>
                 </li>
             `).join('')}</ul>
         </div>
@@ -291,7 +449,7 @@ window.toggleUserActions = function(userId) {
     el.classList.toggle('hidden');
 };
 
-window.adminRenameUser = function(userId) {
+window.adminDeleteUser = async function(userId) {
     if (!isAdmin(currentUser)) {
         showNotification('Ação não autorizada.', 'error');
         return;
@@ -303,220 +461,38 @@ window.adminRenameUser = function(userId) {
         return;
     }
 
-    const newName = prompt(`Novo nome para ${user.name || user.email}:`, user.name || '');
-    if (!newName || newName.trim() === '') {
-        showNotification('Nome inválido.', 'error');
+    if (currentUser && currentUser.id === userId) {
+        showNotification('Você não pode excluir a sua própria conta.', 'warning');
         return;
     }
 
-    user.name = newName.trim();
-    localStorage.setItem('computerUsers', JSON.stringify(users));
-    
-    renderAdminUsers();
-    updateUserSelect();
-    renderHistoryTable();
-    updateStats();
+    if (!confirm(`Confirmar exclusão da conta ${user.name || user.email}?`)) return;
 
-    showNotification('Nome atualizado com sucesso.', 'success');
+    try {
+        const response = await fetch(`${API_URL}/api/users/${userId}`, {
+            method: 'DELETE',
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+
+        if (response.ok) {
+            showNotification('Conta excluída com sucesso.', 'success');
+            await loadUsers();
+            await loadLoans();
+            renderAdminUsers();
+        } else {
+            showNotification('Erro ao deletar conta', 'error');
+        }
+    } catch (err) {
+        console.error(err);
+        showNotification('Erro ao deletar conta', 'error');
+    }
 };
-
-function renderAdminLoans() {
-    if (!isAdmin(currentUser)) return;
-
-    adminContent.classList.remove('hidden');
-    adminContent.innerHTML = `
-        <div class="rounded-xl border border-indigo-200 bg-indigo-50 p-3 text-sm text-slate-900">
-            <div class="font-semibold mb-2">Empréstimos registrados</div>
-            <ul class="space-y-2">${loans.map(loan => `
-                <li class="rounded-lg bg-white p-3 border border-slate-200 shadow-sm">
-                    <div class="font-medium text-slate-900">${loan.computerModel} — ${loan.quantity} unidade(s)</div>
-                    <div class="text-xs text-slate-500">Usuário: ${users.find(u => u.id === loan.userId)?.name || 'Desconhecido'}</div>
-                    <div class="text-xs text-slate-500">Data: ${formatDate(loan.loanDate)}</div>
-                    <div class="text-xs text-slate-500">Status: ${loan.returned ? 'Devolvido' : 'Em aberto'}</div>
-                </li>
-            `).join('')}</ul>
-        </div>
-    `;
-}
 
 viewLoansBtn.addEventListener('click', () => renderAdminLoans());
 viewUsersBtn.addEventListener('click', () => renderAdminUsers());
 
-window.adminDeleteUser = function(userId) {
-    if (!isAdmin(currentUser)) {
-        showNotification('Ação não autorizada.', 'error');
-        return;
-    }
+// ==================== RENDER FUNCTIONS ====================
 
-    const user = users.find(u => u.id === userId);
-    if (!user) {
-        showNotification('Usuário não encontrado.', 'error');
-        return;
-    }
-
-    // Prevent deleting currently logged admin
-    if (currentUser && currentUser.id === userId) {
-        showNotification('Você não pode excluir a sua própria conta enquanto estiver logado.', 'warning');
-        return;
-    }
-
-    // Prevent removing last admin
-    const adminCount = users.filter(u => adminEmails.includes(u.email?.toLowerCase())).length;
-    if (adminEmails.includes((user.email || '').toLowerCase()) && adminCount <= 1) {
-        showNotification('Não é possível remover o último administrador.', 'error');
-        return;
-    }
-
-    if (!confirm(`Confirmar exclusão da conta ${user.name || user.email}? Esta ação é irreversível.`)) return;
-
-    const idx = users.findIndex(u => u.id === userId);
-    if (idx !== -1) users.splice(idx, 1);
-    // also remove related loans
-    loans = loans.filter(loan => loan.userId !== userId);
-
-    localStorage.setItem('computerUsers', JSON.stringify(users));
-    localStorage.setItem('computerLoans', JSON.stringify(loans));
-
-    renderAdminUsers();
-    updateUserSelect();
-    renderHistoryTable();
-    renderInventoryList();
-    updateStats();
-
-    showNotification('Conta excluída com sucesso.', 'success');
-};
-
-window.adminResetPassword = function(userId) {
-    if (!isAdmin(currentUser)) {
-        showNotification('Ação não autorizada.', 'error');
-        return;
-    }
-    const user = users.find(u => u.id === userId);
-    if (!user) return showNotification('Usuário não encontrado.', 'error');
-    if (!confirm(`Resetar senha de ${user.name || user.email} para a senha padrão?`)) return;
-    user.password = defaultAdminPassword;
-    localStorage.setItem('computerUsers', JSON.stringify(users));
-    showNotification('Senha resetada para a padrão.', 'success');
-};
-
-function showNotification(message, type = 'info') {
-    if (!notificationContainer) return;
-    const bubble = document.createElement('div');
-    bubble.className = `notification-bubble ${type}`;
-    bubble.textContent = message;
-    notificationContainer.appendChild(bubble);
-    requestAnimationFrame(() => bubble.classList.add('show'));
-    setTimeout(() => bubble.classList.add('hide'), 2800);
-    setTimeout(() => bubble.remove(), 3100);
-}
-
-// Nota: tela principal agora fica sempre visível; login apenas atualiza status
-
-// Login de usuário
-loginForm.addEventListener('submit', function(e) {
-    e.preventDefault();
-    const email = document.getElementById('loginEmail').value.trim();
-    const password = document.getElementById('loginPassword').value.trim();
-
-    if (!email || !password) {
-        showNotification('Preencha o e-mail e a senha.', 'error');
-        return;
-    }
-
-    // verificar usuário cadastrado
-    const user = users.find(u => u.email && u.email.toLowerCase() === email.toLowerCase());
-    if (!user) {
-        showNotification('Usuário não encontrado. Cadastre-se primeiro.', 'error');
-        return;
-    }
-
-    if (!user.password || user.password !== password) {
-        showNotification('Senha inválida.', 'error');
-        return;
-    }
-
-    // marcar usuário conectado e fechar painel
-    setLoggedInUser(user);
-    // lembrar sessão se checkbox marcado
-    const remember = document.getElementById('rememberMe')?.checked;
-    if (remember) {
-        localStorage.setItem('rememberedUserId', user.id);
-    } else {
-        localStorage.removeItem('rememberedUserId');
-    }
-    showNotification(`Bem-vindo, ${user.name || email}!`, 'success');
-    loginForm.reset();
-    hidePanel();
-});
-
-registerForm.addEventListener('submit', function(e) {
-    e.preventDefault();
-    const nameInput = document.getElementById('newUserName');
-    const name = nameInput.value.trim();
-    
-    if (!name) {
-        showNotification('Por favor, insira um nome válido!', 'error');
-        nameInput.focus();
-        return;
-    }
-
-    const role = document.getElementById('userRole').value;
-    const email = document.getElementById('userEmail').value.trim();
-    const password = document.getElementById('registerPassword').value;
-    if (!email) {
-        showNotification('E-mail é obrigatório para cadastro.', 'error');
-        return;
-    }
-    if (!password) {
-        showNotification('Senha é obrigatória para cadastro.', 'error');
-        return;
-    }
-    const userId = generateId();
-
-    const newUser = {
-        id: userId,
-        name,
-        role,
-        email: email || null,
-        password: password,
-        createdAt: new Date().toISOString()
-    };
-
-    users.push(newUser);
-    localStorage.setItem('computerUsers', JSON.stringify(users));
-    
-    updateUserSelect();
-    updateStats();
-
-    selectedUserSelect.value = userId;
-    setLoggedInUser(newUser);
-    showNotification(`Usuário ${name} cadastrado e logado com sucesso!`, 'success');
-    registerForm.reset();
-    hidePanel();
-});
-
-// Inicializar data/hora atual para empréstimos
-function initLoanDate() {
-    const now = new Date();
-    const year = now.getFullYear();
-    const month = String(now.getMonth() + 1).padStart(2, '0');
-    const day = String(now.getDate()).padStart(2, '0');
-    const hours = String(now.getHours()).padStart(2, '0');
-    const minutes = String(now.getMinutes()).padStart(2, '0');
-    
-    document.getElementById('loanDate').value = `${year}-${month}-${day}T${hours}:${minutes}`;
-}
-
-// Carregar dados iniciais
-function loadInitialData() {
-    updateUserSelect();
-    renderHistoryTable();
-    renderInventoryList();
-    updateStats();
-    initLoanDate();
-}
-
-// Atualizar select de usuários
 function updateUserSelect() {
     selectedUserSelect.innerHTML = '<option value="" disabled selected>Selecione um usuário</option>';
     users.forEach(user => {
@@ -527,36 +503,11 @@ function updateUserSelect() {
     });
 }
 
-// Render saved accounts inside the login panel so the user can quickly select an account
-function renderSavedAccountsList() {
-    const container = document.getElementById('savedAccountsList');
-    if (!container) return;
-    if (!users || users.length === 0) {
-        container.innerHTML = '<div class="text-sm text-gray-500">Nenhuma conta salva.</div>';
-        return;
-    }
-
-    container.innerHTML = users.map(user => `
-        <div class="rounded-lg p-2 border bg-white flex justify-between items-center">
-            <div>
-                <div class="font-medium text-slate-900">${user.name || 'Sem nome'}</div>
-                <div class="text-xs text-slate-500">${user.email || ''}</div>
-            </div>
-            <div class="text-right text-xs text-gray-400">
-                <div>Sem ações rápidas</div>
-                <div>Exclusão apenas no painel Admin</div>
-            </div>
-        </div>
-    `).join('');
-}
-
-// removed loginAsSavedAccount to avoid quick-login option from saved accounts
-
-// Renderizar tabela de histórico
 function renderHistoryTable(filteredLoans = null) {
     let loansToRender = filteredLoans || loans;
     if (currentUser && !isAdmin(currentUser)) {
-        loansToRender = loansToRender.filter(loan => loan.userId === currentUser.id);
+        const userId = currentUser.id;
+        loansToRender = loansToRender.filter(loan => loan.user_id === userId || loan.userId === userId);
     }
 
     historyTableBody.innerHTML = '';
@@ -569,8 +520,10 @@ function renderHistoryTable(filteredLoans = null) {
     }
 
     loansToRender.forEach(loan => {
-        const user = users.find(u => u.id === loan.userId);
-        const actionCell = loan.returned
+        const userId = loan.user_id || loan.userId;
+        const user = users.find(u => u.id === userId);
+        const isReturned = loan.returned;
+        const actionCell = isReturned
             ? `<span class="text-sm text-green-600 font-semibold">Devolvido</span>`
             : `<button onclick="returnLoan('${loan.id}')" class="text-indigo-600 hover:text-indigo-900 mr-3">Devolver</button>`;
 
@@ -583,9 +536,9 @@ function renderHistoryTable(filteredLoans = null) {
             <td class="px-6 py-4 whitespace-nowrap">
                 <span class="px-2 py-1 text-xs rounded-full ${getRoleBadgeClass(user?.role)}">${user?.role || 'N/A'}</span>
             </td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${loan.computerModel}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${loan.computer_model || loan.computerModel}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${loan.quantity}</td>
-            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formatDate(loan.loanDate)}</td>
+            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">${formatDate(loan.loan_date || loan.loanDate)}</td>
             <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
                 ${actionCell}
             </td>
@@ -594,22 +547,14 @@ function renderHistoryTable(filteredLoans = null) {
     });
 }
 
-function getRoleBadgeClass(role) {
-    switch(role) {
-        case 'Professor': return 'bg-blue-100 text-blue-800';
-        case 'Aluno': return 'bg-green-100 text-green-800';
-        case 'Funcionário': return 'bg-purple-100 text-purple-800';
-        default: return 'bg-gray-100 text-gray-800';
-    }
-}
-
-// Renderizar lista de inventário
 function renderInventoryList() {
     inventoryList.innerHTML = '';
     
     for (const [model, data] of Object.entries(computerModels)) {
-        const loansForModel = loans.filter(l => l.computerModel === model);
-        const totalLoaned = loansForModel.reduce((sum, loan) => sum + loan.quantity, 0);
+        const loansForModel = loans.filter(l => (l.computer_model || l.computerModel) === model);
+        const totalLoaned = loansForModel
+            .filter(l => !l.returned)
+            .reduce((sum, loan) => sum + loan.quantity, 0);
         const available = data.total - totalLoaned;
 
         const item = document.createElement('div');
@@ -627,87 +572,97 @@ function renderInventoryList() {
     }
 }
 
-// Atualizar estatísticas
 function updateStats() {
     totalUsersElement.textContent = users.length;
-    totalLoansElement.textContent = loans.reduce((sum, loan) => sum + loan.quantity, 0);
+    const totalQuantity = loans
+        .filter(l => !l.returned)
+        .reduce((sum, loan) => sum + loan.quantity, 0);
+    totalLoansElement.textContent = totalQuantity;
 }
 
-// Formatador de data
-function formatDate(dateString) {
-    const date = new Date(dateString);
-    return date.toLocaleString('pt-BR');
-}
+// ==================== LOAN OPERATIONS ====================
 
-// Gerador de ID
-function generateId() {
-    return Date.now().toString(36) + Math.random().toString(36).substr(2);
-}
-
-function adjustAdminContentHeight() {
-    if (!adminContent) return;
-    const max = Math.floor(window.innerHeight * 0.65);
-    adminContent.style.maxHeight = max + 'px';
-}
-
-window.addEventListener('resize', adjustAdminContentHeight);
-
-// Registrar novo empréstimo
-loanForm.addEventListener('submit', function(e) {
+loanForm.addEventListener('submit', async function(e) {
     e.preventDefault();
-    const userId = selectedUserSelect.value;
-    const computerModel = document.getElementById('selectedComputer').value;
-    const quantity = parseInt(document.getElementById('quantity').value);
-    const loanDate = document.getElementById('loanDate').value;
-
-    const loansForModel = loans.filter(l => l.computerModel === computerModel);
-    const totalLoaned = loansForModel.reduce((sum, loan) => sum + loan.quantity, 0);
-    const available = computerModels[computerModel].total - totalLoaned;
-
-    if (quantity > available) {
-        showNotification(`Não há computadores suficientes disponíveis! Disponíveis: ${available}`, 'error');
+    
+    if (!authToken) {
+        showNotification('Você precisa estar logado', 'error');
         return;
     }
 
-    const newLoan = {
-        id: generateId(),
-        userId,
-        computerModel,
-        quantity,
-        loanDate,
-        returned: false
-    };
+    const user_id = selectedUserSelect.value;
+    const computer_model = document.getElementById('selectedComputer').value;
+    const quantity = parseInt(document.getElementById('quantity').value);
+    const loan_date = document.getElementById('loanDate').value;
 
-    loans.push(newLoan);
-    localStorage.setItem('computerLoans', JSON.stringify(loans));
-    
-    renderHistoryTable();
-    renderInventoryList();
-    updateStats();
-    
-    showNotification(`Empréstimo registrado com sucesso: ${quantity} ${computerModel}`, 'success');
-    loanForm.reset();
-    initLoanDate();
+    if (!user_id || !computer_model || !quantity) {
+        showNotification('Preencha todos os campos', 'error');
+        return;
+    }
+
+    try {
+        const response = await fetch(`${API_URL}/api/loans`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'Authorization': `Bearer ${authToken}`
+            },
+            body: JSON.stringify({
+                user_id,
+                computer_model,
+                quantity,
+                loan_date
+            })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+            showNotification(data.error || 'Erro ao registrar empréstimo', 'error');
+            return;
+        }
+
+        showNotification(`Empréstimo registrado: ${quantity} ${computer_model}`, 'success');
+        loanForm.reset();
+        initLoanDate();
+        
+        await loadLoans();
+    } catch (err) {
+        console.error(err);
+        showNotification('Erro de conexão', 'error');
+    }
 });
 
-// Devolver equipamento
-window.returnLoan = function(loanId) {
-    if (confirm('Confirmar devolução deste equipamento?')) {
-        const loan = loans.find(loan => loan.id === loanId);
-        if (loan) {
-            loan.returned = true;
-            localStorage.setItem('computerLoans', JSON.stringify(loans));
-            
-            renderHistoryTable();
-            renderInventoryList();
-            updateStats();
-            
+window.returnLoan = async function(loanId) {
+    if (!authToken) {
+        showNotification('Você precisa estar logado', 'error');
+        return;
+    }
+
+    if (!confirm('Confirmar devolução deste equipamento?')) return;
+
+    try {
+        const response = await fetch(`${API_URL}/api/loans/${loanId}/return`, {
+            method: 'PUT',
+            headers: { 'Authorization': `Bearer ${authToken}` }
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
             showNotification('Equipamento marcado como devolvido!', 'success');
+            await loadLoans();
+        } else {
+            showNotification(data.error || 'Erro ao devolver', 'error');
         }
+    } catch (err) {
+        console.error(err);
+        showNotification('Erro de conexão', 'error');
     }
 };
 
-// Filtrar histórico
+// ==================== FILTER & SEARCH ====================
+
 filterBtn.addEventListener('click', function() {
     const userSearch = searchUserInput.value.toLowerCase();
     const computerFilter = filterComputerSelect.value;
@@ -716,52 +671,67 @@ filterBtn.addEventListener('click', function() {
     
     if (userSearch) {
         filteredLoans = filteredLoans.filter(loan => {
-            const user = users.find(u => u.id === loan.userId);
+            const userId = loan.user_id || loan.userId;
+            const user = users.find(u => u.id === userId);
             return user?.name.toLowerCase().includes(userSearch);
         });
     }
     
     if (computerFilter) {
-        filteredLoans = filteredLoans.filter(loan => loan.computerModel === computerFilter);
+        filteredLoans = filteredLoans.filter(loan => (loan.computer_model || loan.computerModel) === computerFilter);
     }
     
     renderHistoryTable(filteredLoans);
 });
 
-// Limpar filtros
 clearFilterBtn.addEventListener('click', function() {
     searchUserInput.value = '';
     filterComputerSelect.value = '';
     renderHistoryTable();
 });
 
-// Atualizar dados manual
-refreshBtn.addEventListener('click', function() {
-    loadInitialData();
+refreshBtn.addEventListener('click', async function() {
+    if (authToken) {
+        await loadUsers();
+        await loadLoans();
+    }
     showNotification('Dados atualizados!', 'info');
 });
 
-// Inicializar tudo ao carregar a página
-document.addEventListener('DOMContentLoaded', function() {
-    loadStorageData();
-    ensureAdminUser();
-    loadInitialData();
-    // tentar restaurar sessão lembrada ("manter conectado")
-    const rememberedId = localStorage.getItem('rememberedUserId');
-    if (rememberedId) {
-        const rememberedUser = users.find(u => u.id === rememberedId);
-        if (rememberedUser) {
-            setLoggedInUser(rememberedUser);
-            showNotification(`Conectado automaticamente como ${rememberedUser.name || rememberedUser.email}`, 'info');
-        } else {
-            // id inválido — limpar chave
-            localStorage.removeItem('rememberedUserId');
+// ==================== INITIALIZATION ====================
+
+document.addEventListener('DOMContentLoaded', async function() {
+    // Tentar restaurar token salvo
+    const savedToken = localStorage.getItem('authToken');
+    if (savedToken) {
+        authToken = savedToken;
+        
+        try {
+            // Verificar se token ainda é válido fazendo uma chamada simples
+            const response = await fetch(`${API_URL}/api/health`);
+            if (response.ok) {
+                // Carregar dados
+                await loadUsers();
+                await loadLoans();
+                showNotification('Conectado automaticamente', 'info');
+            } else {
+                localStorage.removeItem('authToken');
+                clearLoginState();
+            }
+        } catch (err) {
+            console.error('Erro ao restaurar sessão:', err);
+            localStorage.removeItem('authToken');
             clearLoginState();
         }
     } else {
         clearLoginState();
     }
-    // inicializar modo escuro a partir de preferência
+
+    initLoanDate();
+    updateStats();
+    adjustAdminContentHeight();
+
+    // Dark mode
     const dark = localStorage.getItem('darkMode') === '1';
     const darkToggle = document.getElementById('darkModeToggle');
     if (dark) {
@@ -779,6 +749,6 @@ document.addEventListener('DOMContentLoaded', function() {
             }
         });
     }
-    // adjust admin content max height to fit viewport
-    adjustAdminContentHeight();
+
+    window.addEventListener('resize', adjustAdminContentHeight);
 });
